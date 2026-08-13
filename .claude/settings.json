@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+
+  "_comment": [
+    "Read-only and non-sending commands are pre-approved so Claude can diagnose",
+    "without interrupting you. `npm start` is deliberately NOT on this list:",
+    "it is the one command that sends real email, so it should always ask.",
+    "`npm run init` and `npm run auth` are interactive and need your terminal."
+  ],
+
+  "permissions": {
+    "allow": [
+      "Bash(npm install)",
+      "Bash(npm run doctor)",
+      "Bash(npm run status)",
+      "Bash(npm run check)",
+      "Bash(npm run dry-run)",
+      "Bash(npm run typecheck)",
+      "Bash(git log:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Read(./data/**)",
+      "Read(./src/**)",
+      "Read(./docs/**)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./credentials/**)",
+      "Read(./credentials.json)"
+    ]
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "caseId": "example-laptop-refund",
+  "jurisdiction": "United Kingdom (Consumer Rights Act 2015)",
+
+  "_comment": "A worked example. Copy to case.config.json and replace with your own case. Every field is documented in docs/CASE_CONFIG.md.",
+
+  "claimant": {
+    "name": "Alex Doe",
+    "email": "alex.doe@example.com",
+    "phone": "+44 7700 900000",
+    "signatureExtra": ["Order placed 3 March 2026"]
+  },
+
+  "claim": {
+    "title": "Refund for undelivered laptop — order NX-4471",
+    "reference": { "label": "Order number", "value": "NX-4471" },
+    "extraReferences": [
+      { "label": "Courier tracking", "value": "GB99188273" },
+      { "label": "Retailer case ref", "value": "CS-220041" }
+    ],
+    "amount": { "value": 1249, "currency": "GBP", "approximate": false },
+    "incidentDate": "2026-03-03",
+    "summary": "I ordered a laptop from NovaTech via the Marketplace platform on 3 March 2026 for GBP 1,249. The courier marked it delivered on 8 March, but nothing arrived and the photo attached to the delivery proof shows a different address. NovaTech says the courier confirmed delivery and refuses a refund. Marketplace says the seller is responsible. Neither has issued the refund, and it has now been over three months.",
+    "facts": [
+      { "date": "2026-03-03", "fact": "I paid GBP 1,249 to NovaTech via Marketplace for order NX-4471.", "source": "order confirmation email" },
+      { "date": "2026-03-08", "fact": "The courier marked the parcel delivered, with a proof-of-delivery photo showing a front door that is not mine.", "source": "courier tracking page, screenshot" },
+      { "date": "2026-03-09", "fact": "I reported non-delivery to NovaTech within 24 hours of the delivery scan.", "source": "email to NovaTech, 9 March" },
+      { "date": "2026-03-21", "fact": "NovaTech refused a refund, stating the courier had confirmed delivery.", "source": "email from NovaTech, 21 March" },
+      { "date": "2026-04-02", "fact": "Marketplace stated the seller is responsible for resolving non-delivery.", "source": "Marketplace resolution centre message" }
+    ],
+    "payout": {
+      "include": true,
+      "label": "Bank transfer (preferred), or reversal to the original card",
+      "fields": {
+        "Account holder": "Alex Doe",
+        "Sort code": "00-00-00",
+        "Account number": "00000000"
+      }
+    }
+  },
+
+  "parties": [
+    {
+      "id": "seller",
+      "name": "NovaTech Retail Ltd",
+      "role": "merchant",
+      "domains": ["novatech.example"],
+      "seedEmails": ["support@novatech.example"],
+      "notes": "Replies within a week but restates the courier's delivery scan without examining the proof-of-delivery photo. Has never disputed that the photo shows a different address."
+    },
+    {
+      "id": "marketplace",
+      "name": "Marketplace",
+      "role": "agent",
+      "domains": ["marketplace.example"],
+      "seedEmails": ["resolution@marketplace.example"],
+      "preferredAddressPattern": "resolution|escalations",
+      "notes": "Routes everything to the seller. Has a published buyer-protection policy covering non-delivery, which it has not applied here."
+    },
+    {
+      "id": "ombudsman",
+      "name": "Retail ADR Ombudsman",
+      "role": "regulator",
+      "domains": ["retailadr.example"],
+      "seedEmails": ["enquiries@retailadr.example"],
+      "notes": "Accepts cases only after the retailer's internal complaints process is exhausted or eight weeks have passed."
+    },
+    {
+      "id": "bank",
+      "name": "Card issuer",
+      "role": "payment",
+      "domains": ["mybank.example"],
+      "seedEmails": ["disputes@mybank.example"],
+      "notes": "Chargeback route. Section 75 / chargeback time limits apply — check before relying on this."
+    }
+  ],
+
+  "objective": {
+    "metric": "refund_received",
+    "description": "GBP 1,249 refunded to the original payment method or by bank transfer.",
+    "priorityAction": "Get NovaTech or Marketplace to accept that the proof-of-delivery photo shows a different address, which makes this a non-delivery rather than a delivered order.",
+    "movementSignals": [
+      "\\bproof of delivery\\b",
+      "\\b(investigat|escalat)\\w*\\b",
+      "\\bbuyer protection\\b",
+      "\\brefund (has been )?(approved|authorised|authorized)\\b"
+    ],
+    "successSignals": [
+      "refund has been processed",
+      "refund has been issued",
+      "we have refunded",
+      "your refund of",
+      "credited back to your"
+    ]
+  },
+
+  "ladder": {
+    "startStage": 1,
+    "humanReviewFromStage": 5,
+    "stages": [
+      {
+        "stage": 1,
+        "name": "Direct demand to the seller",
+        "to": ["seller"],
+        "subject": "Refund required — order {reference} (non-delivery)",
+        "context": "First formal demand. State plainly that the parcel was never received, that the proof-of-delivery photo shows a different property, and that under the Consumer Rights Act the seller carries the risk until the goods reach the buyer. Ask for a refund within 14 days. Do not threaten anything yet.",
+        "framings": ["non-delivery", "risk-passes-on-delivery", "proof-of-delivery-mismatch"],
+        "includePayoutDetails": true
+      },
+      {
+        "stage": 2,
+        "name": "Escalate to the marketplace",
+        "to": ["marketplace"],
+        "cc": ["seller"],
+        "subject": "Buyer protection claim — order {reference} not delivered",
+        "context": "The seller has refused. Invoke the marketplace's own published buyer-protection policy and ask it to apply that policy. Keep the seller copied so the record is visible to both. Quote the seller's refusal date.",
+        "framings": ["buyer-protection-policy", "seller-refusal-on-record"],
+        "includePayoutDetails": true
+      },
+      {
+        "stage": 3,
+        "name": "Final chance before ADR",
+        "to": ["seller", "marketplace"],
+        "subject": "Final request before ADR referral — order {reference}",
+        "context": "Both parties have now deflected to each other. Set out the full timeline in a short numbered sequence, state that the next step is a formal ADR referral, and give a specific 14-day deadline. Firm, not aggressive.",
+        "framings": ["circular-deflection", "full-timeline", "adr-notice"],
+        "includePayoutDetails": true
+      },
+      {
+        "stage": 4,
+        "name": "ADR referral",
+        "to": ["ombudsman"],
+        "cc": ["seller", "marketplace"],
+        "subject": "ADR referral — {title}",
+        "context": "Formal referral to the ombudsman. Lead with the documented facts and dates, attach nothing the record does not already contain, and state precisely what remedy is sought. This is a filing, not a complaint letter — neutral tone throughout.",
+        "framings": ["adr-referral", "documented-timeline", "remedy-sought"],
+        "includePayoutDetails": false
+      }
+    ]
+  },
+
+  "policy": {
+    "escalationIntervalDays": 14,
+    "noMovementLimit": 2,
+    "maxEmailsPerAddressPerDay": 1,
+    "legalLanguageFromStage": 3,
+    "knownDeadAddresses": [],
+    "searchKeywords": ["NX-4471", "GB99188273", "CS-220041"]
+  },
+
+  "voice": {
+    "styleNotes": [
+      "Reference the proof-of-delivery photo mismatch whenever the delivery scan is raised.",
+      "Never speculate about what happened to the parcel — stick to what is documented."
+    ],
+    "bannedPhrases": ["as I have said many times", "unacceptable"]
+  },
+
+  "legalFramings": [
+    "Under the Consumer Rights Act 2015 the goods remain at the trader's risk until they come into the physical possession of the consumer. A courier scan is not possession.",
+    "A proof-of-delivery photograph showing a different property is evidence of misdelivery, not of delivery.",
+    "The marketplace's own published buyer-protection policy covers items not received, and declining to apply it requires a stated reason.",
+    "Three months without resolution, with each party directing the consumer to the other, is an unreasonable delay."
+  ],
+
+  "models": {
+    "effort": "medium"
+  }
+}

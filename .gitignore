@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.DS_Store
+
+# Secrets — never commit these
+.env
+credentials.json
+credentials/*
+!credentials/.gitkeep
+
+# Your case config holds names, amounts and sometimes payout details.
+# Your case data holds the correspondence itself.
+#
+# Both are ignored by default, because a fork of a public repo is public.
+#
+# If you want the scheduled GitHub Actions version, state must persist between
+# runs — make your fork PRIVATE, then delete the two lines below.
+case.config.json
+data/*
+!data/.gitkeep

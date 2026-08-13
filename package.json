@@ -1,0 +1,42 @@
+{
+  "name": "poor-phill",
+  "version": "2.0.0",
+  "description": "Poor Phill — an autonomous refund agent you run from Claude Code. Give it your case; it chases the money by email until someone pays or a decision is yours.",
+  "license": "MIT",
+  "scripts": {
+    "init": "tsx src/init.ts",
+    "doctor": "tsx src/doctor.ts",
+    "auth": "tsx src/auth.ts",
+    "check": "tsx src/index.ts --check",
+    "status": "tsx src/index.ts --status",
+    "dry-run": "tsx src/index.ts --dry-run",
+    "reindex": "tsx src/index.ts --reindex",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.116.0",
+    "dotenv": "^16.4.5",
+    "googleapis": "^144.0.0",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/node-cron": "^3.0.11",
+    "tsx": "^4.19.1",
+    "typescript": "^5.7.0"
+  },
+  "keywords": [
+    "refund",
+    "consumer-rights",
+    "claude",
+    "agent",
+    "automation",
+    "chargeback",
+    "ombudsman"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OWNER/poor-phill.git"
+  }
+}

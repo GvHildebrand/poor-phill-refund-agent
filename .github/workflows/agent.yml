@@ -1,0 +1,88 @@
+name: Poor Phill — Refund Agent
+
+on:
+  schedule:
+    # Every 2 hours. GitHub queues scheduled runs, so the exact minute drifts.
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Draft and guard-check without sending'
+        type: boolean
+        default: false
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Restore credentials and case config
+        env:
+          CREDENTIALS_B64: ${{ secrets.CREDENTIALS_JSON_B64 }}
+          TOKEN_B64: ${{ secrets.TOKEN_JSON_B64 }}
+          CASE_CONFIG_B64: ${{ secrets.CASE_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CREDENTIALS_B64:-}" ] || [ -z "${TOKEN_B64:-}" ]; then
+            echo "::error::Missing CREDENTIALS_JSON_B64 or TOKEN_JSON_B64 secret. See GITHUB_ACTIONS_SETUP.md"
+            exit 1
+          fi
+          mkdir -p credentials
+          echo "$CREDENTIALS_B64" | base64 -d > credentials.json
+          echo "$TOKEN_B64" | base64 -d > credentials/token.json
+
+          # The case config is gitignored by default, so CI takes it from a secret.
+          # If you committed it instead (private repo), this step is a no-op.
+          if [ -n "${CASE_CONFIG_B64:-}" ]; then
+            echo "$CASE_CONFIG_B64" | base64 -d > case.config.json
+          elif [ ! -f case.config.json ]; then
+            echo "::error::No case.config.json and no CASE_CONFIG_B64 secret. See GITHUB_ACTIONS_SETUP.md"
+            exit 1
+          fi
+
+      - name: Configure git
+        run: |
+          git config user.name "Poor Phill"
+          git config user.email "poor-phill@users.noreply.github.com"
+
+      - name: Run one cycle
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: npm start
+
+      - name: Commit the audit trail
+        if: always()
+        run: |
+          git add data/ || true
+          if git diff --cached --quiet; then
+            echo "Nothing changed this cycle."
+          else
+            git commit -m "Poor Phill: $(date -u +'%Y-%m-%d %H:%M UTC')"
+            # Another cycle may have pushed while this one ran.
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            git push
+          fi
+
+      - name: Status summary
+        if: always()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: npm run status >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
