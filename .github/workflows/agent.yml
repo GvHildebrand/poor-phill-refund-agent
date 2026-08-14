@@ -1,9 +1,17 @@
 name: Poor Phill — Refund Agent
 
+# The schedule is COMMENTED OUT on purpose.
+#
+# A fresh copy of this repo has no credentials and no case config, so a
+# scheduled run would fail every two hours and email you about it before you
+# have set anything up. Finish GITHUB_ACTIONS_SETUP.md first — including making
+# the repo private — then uncomment the two lines below to turn the agent on.
+#
+# Until then, use "Run workflow" on the Actions tab to trigger it by hand.
+
 on:
-  schedule:
-    # Every 2 hours. GitHub queues scheduled runs, so the exact minute drifts.
-    - cron: '0 */2 * * *'
+  # schedule:
+  #   - cron: '0 */2 * * *'   # every 2 hours; GitHub drifts the exact minute
   workflow_dispatch:
     inputs:
       dry_run:
@@ -24,52 +32,85 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Stop cleanly rather than failing when setup is incomplete. A red X and
+      # an email every two hours is not a useful way to say "you haven't
+      # finished the setup yet".
+      - name: Check setup is complete
+        id: preflight
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CREDENTIALS_B64: ${{ secrets.CREDENTIALS_JSON_B64 }}
+          TOKEN_B64: ${{ secrets.TOKEN_JSON_B64 }}
+          CASE_CONFIG_B64: ${{ secrets.CASE_CONFIG_B64 }}
+        run: |
+          missing=""
+          [ -n "${ANTHROPIC_API_KEY:-}" ] || missing="$missing ANTHROPIC_API_KEY"
+          [ -n "${CREDENTIALS_B64:-}" ]   || missing="$missing CREDENTIALS_JSON_B64"
+          [ -n "${TOKEN_B64:-}" ]         || missing="$missing TOKEN_JSON_B64"
+          if [ -z "${CASE_CONFIG_B64:-}" ] && [ ! -f case.config.json ]; then
+            missing="$missing CASE_CONFIG_B64(or a committed case.config.json)"
+          fi
+
+          if [ -n "$missing" ]; then
+            {
+              echo "### Poor Phill is not set up yet"
+              echo
+              echo "Missing:"
+              for s in $missing; do echo "- \`$s\`"; done
+              echo
+              echo "See [GITHUB_ACTIONS_SETUP.md](../blob/main/GITHUB_ACTIONS_SETUP.md)."
+              echo "This run stopped without doing anything — it is not an error."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Setup incomplete, missing:$missing — stopping cleanly."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup Node
+        if: steps.preflight.outputs.ready == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
 
       - name: Install
+        if: steps.preflight.outputs.ready == 'true'
         run: npm ci
 
       - name: Restore credentials and case config
+        if: steps.preflight.outputs.ready == 'true'
         env:
           CREDENTIALS_B64: ${{ secrets.CREDENTIALS_JSON_B64 }}
           TOKEN_B64: ${{ secrets.TOKEN_JSON_B64 }}
           CASE_CONFIG_B64: ${{ secrets.CASE_CONFIG_B64 }}
         run: |
           set -euo pipefail
-          if [ -z "${CREDENTIALS_B64:-}" ] || [ -z "${TOKEN_B64:-}" ]; then
-            echo "::error::Missing CREDENTIALS_JSON_B64 or TOKEN_JSON_B64 secret. See GITHUB_ACTIONS_SETUP.md"
-            exit 1
-          fi
           mkdir -p credentials
           echo "$CREDENTIALS_B64" | base64 -d > credentials.json
           echo "$TOKEN_B64" | base64 -d > credentials/token.json
 
-          # The case config is gitignored by default, so CI takes it from a secret.
-          # If you committed it instead (private repo), this step is a no-op.
+          # The case config is gitignored by default, so CI takes it from a
+          # secret. If you committed it instead (private repo), this is a no-op.
           if [ -n "${CASE_CONFIG_B64:-}" ]; then
             echo "$CASE_CONFIG_B64" | base64 -d > case.config.json
-          elif [ ! -f case.config.json ]; then
-            echo "::error::No case.config.json and no CASE_CONFIG_B64 secret. See GITHUB_ACTIONS_SETUP.md"
-            exit 1
           fi
 
       - name: Configure git
+        if: steps.preflight.outputs.ready == 'true'
         run: |
           git config user.name "Poor Phill"
           git config user.email "poor-phill@users.noreply.github.com"
 
       - name: Run one cycle
+        if: steps.preflight.outputs.ready == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: npm start
 
       - name: Commit the audit trail
-        if: always()
+        if: always() && steps.preflight.outputs.ready == 'true'
         run: |
           git add data/ || true
           if git diff --cached --quiet; then
@@ -82,7 +123,7 @@ jobs:
           fi
 
       - name: Status summary
-        if: always()
+        if: always() && steps.preflight.outputs.ready == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: npm run status >> "$GITHUB_STEP_SUMMARY" 2>&1 || true

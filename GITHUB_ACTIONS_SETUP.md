@@ -74,7 +74,11 @@ Run one at a time and paste each into the matching secret before moving on.
 
 ## Step 4 — test without sending anything
 
+The scheduled trigger ships **commented out**, so nothing runs until you turn it on. Until then the workflow only runs when you press the button.
+
 **Actions → Poor Phill — Refund Agent → Run workflow.** Tick **"Draft and guard-check without sending"**, then run.
+
+If setup is incomplete the run stops cleanly and the Summary tab lists what is missing — no red X, no failure email.
 
 The log should show it loading your config, finding your emails, and drafting — with nothing sent. Fix anything that looks wrong before running for real.
 
@@ -82,7 +86,22 @@ Then run it again with the box unticked.
 
 ---
 
-## Step 5 — confirm state persists
+## Step 5 — turn the schedule on
+
+Once a real run has worked, edit `.github/workflows/agent.yml` and uncomment the two schedule lines:
+
+```yaml
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+```
+
+Commit and push. He now runs every two hours on his own.
+
+---
+
+## Step 6 — confirm state persists
 
 After a real run:
 
