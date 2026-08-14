@@ -1,6 +1,6 @@
 # Poor Phill
 
-“Poor Phill is an autonomous refund agent that won me back $1,012 after 13 months of deadlock, by emailing the companies every two hours until they caved — with hard guardrails so it never harasses or lies.”
+> An autonomous agent that spent 13 months chasing a $900 airline refund two companies kept passing between them — politely, on a schedule, with hard guardrails so it never harasses, never threatens, and never asserts a fact you didn't give it.
 
 **An autonomous refund agent you run from Claude Code.**
 
