@@ -1,5 +1,7 @@
 # Poor Phill
 
+“Poor Phill is an autonomous refund agent that won me back $1,012 after 13 months of deadlock, by emailing the companies every two hours until they caved — with hard guardrails so it never harasses or lies.”
+
 **An autonomous refund agent you run from Claude Code.**
 
 You are owed money. A company is quietly counting on you giving up — most people do, which is exactly why the tactic works. Poor Phill doesn't. He reads the email thread, replies in your voice, escalates on a schedule when they go quiet, and stops when the money arrives or when a decision is genuinely yours to make.
